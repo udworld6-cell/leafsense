@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LeafSense · Self-test</title>
+  <meta name="description" content="LeafSense self-test: in-browser checks for color analysis, diagnosis, care data, watering dates, growth chart and storage.">
+  <meta name="theme-color" content="#07130f">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="selftest-page">
+  <header class="topbar">
+    <a class="brand" href="./index.html" aria-label="LeafSense home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26"><path d="M6 26C6 13 13 6 27 5c0 14-7 21-20 21Z" fill="currentColor"/><path d="M6 26C10 18 16 12 24 8" stroke="#07130f" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+      </span>
+      <span class="brand-text">Leaf<span>Sense</span></span>
+    </a>
+    <div class="topbar-actions">
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch theme" title="Switch light / dark theme">🌙</button>
+    </div>
+  </header>
+
+  <main class="selftest-main">
+    <section class="hero-card">
+      <p class="eyebrow">Self-test</p>
+      <h1>Does the scanner work?</h1>
+      <p class="hero-sub">Every check runs in this browser tab. Sample leaf images are drawn on a canvas, read back pixel by pixel, and pushed through the same code the app uses. Nothing leaves your device.</p>
+      <div class="selftest-summary" id="summary" role="status" aria-live="polite">
+        <span class="summary-badge pending" id="summaryBadge">Running…</span>
+        <span class="summary-meta" id="summaryMeta"></span>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn primary" id="rerunBtn">Run again</button>
+        <a class="btn ghost" href="./index.html">Back to scanner</a>
+      </div>
+    </section>
+
+    <section id="results" class="selftest-results" aria-label="Test results"></section>
+
+    <noscript><p class="notice">The self-test needs JavaScript. Enable it and reload this page.</p></noscript>
+  </main>
+
+  <footer class="site-footer">
+    <p>LeafSense · offline plant health scanner · <a href="./index.html">Open the app</a></p>
+  </footer>
+
+  <script type="module">
+    import { runSelfTests } from './js/selftest.js';
+
+    const THEME_KEY = 'leafsense.settings.v1';
+    const root = document.documentElement;
+    const themeBtn = document.getElementById('themeToggle');
+
+    function readTheme() {
+      let saved = '';
+      try { saved = JSON.parse(localStorage.getItem(THEME_KEY) || '{}').theme || ''; } catch (_e) { saved = ''; }
+      if (saved) return saved;
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+    function applyTheme(theme) {
+      root.dataset.theme = theme;
+      themeBtn.textContent = theme === 'dark' ? '🌙' : '☀️';
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', theme === 'dark' ? '#07130f' : '#eef5e8');
+    }
+    applyTheme(readTheme());
+    themeBtn.addEventListener('click', () => {
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      try {
+        const prev = JSON.parse(localStorage.getItem(THEME_KEY) || '{}');
+        localStorage.setItem(THEME_KEY, JSON.stringify({ ...prev, theme: next }));
+      } catch (_e) { /* private mode: theme just is not saved */ }
+    });
+
+    const summaryBadge = document.getElementById('summaryBadge');
+    const summaryMeta = document.getElementById('summaryMeta');
+    const resultsEl = document.getElementById('results');
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function render(report) {
+      const allPass = report.failed === 0;
+      summaryBadge.className = 'summary-badge ' + (allPass ? 'pass' : 'fail');
+      summaryBadge.textContent = `${report.passed}/${report.total} passed`;
+      summaryMeta.textContent = allPass
+        ? `All checks passed in ${Math.round(report.results.reduce((s, r) => s + r.ms, 0))} ms.`
+        : `${report.failed} check${report.failed === 1 ? '' : 's'} failed.`;
+
+      resultsEl.textContent = '';
+      const groups = [];
+      const byGroup = new Map();
+      for (const r of report.results) {
+        if (!byGroup.has(r.group)) { byGroup.set(r.group, []); groups.push(r.group); }
+        byGroup.get(r.group).push(r);
+      }
+      for (const group of groups) {
+        const items = byGroup.get(group);
+        const passedInGroup = items.filter((r) => r.pass).length;
+        const sec = el('section', 'test-group');
+        const head = el('div', 'test-group-head');
+        head.append(el('h2', '', group), el('span', 'group-count' + (passedInGroup === items.length ? ' pass' : ' fail'), `${passedInGroup}/${items.length}`));
+        sec.append(head);
+        const list = el('ol', 'test-list');
+        for (const r of items) {
+          const li = el('li', 'test-item ' + (r.pass ? 'pass' : 'fail'));
+          const mark = el('span', 'test-mark', r.pass ? '✓' : '✕');
+          mark.setAttribute('aria-label', r.pass ? 'pass' : 'fail');
+          const body = el('div', 'test-body');
+          body.append(el('span', 'test-name', `${r.index}. ${r.name}`));
+          if (!r.pass) body.append(el('span', 'test-error', r.error));
+          li.append(mark, body, el('span', 'test-ms', `${r.ms} ms`));
+          list.append(li);
+        }
+        sec.append(list);
+        resultsEl.append(sec);
+      }
+    }
+
+    function run() {
+      summaryBadge.className = 'summary-badge pending';
+      summaryBadge.textContent = 'Running…';
+      summaryMeta.textContent = '';
+      resultsEl.textContent = '';
+      // Let the browser paint the "Running" state first.
+      requestAnimationFrame(() => setTimeout(() => {
+        try {
+          render(runSelfTests());
+        } catch (e) {
+          summaryBadge.className = 'summary-badge fail';
+          summaryBadge.textContent = 'Self-test crashed';
+          summaryMeta.textContent = e && e.message ? e.message : String(e);
+        }
+      }, 30));
+    }
+
+    document.getElementById('rerunBtn').addEventListener('click', run);
+    run();
+  </script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LeafSense · Offline plant health scanner</title>
+  <meta name="description" content="LeafSense scans a leaf photo on your phone and tells you if the plant is healthy, yellowing, overwatered, underwatered or has fungal spots. Works offline.">
+  <meta name="theme-color" content="#07130f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LeafSense">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Set the theme before first paint so the page does not flash.
+    (function () {
+      try {
+        var saved = JSON.parse(localStorage.getItem('leafsense.settings.v1') || '{}').theme;
+        if (saved === 'light' || saved === 'dark') { document.documentElement.dataset.theme = saved; return; }
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light';
+      } catch (e) { /* keep the default dark theme */ }
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <a class="brand" href="#scan" aria-label="LeafSense home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26"><path d="M6 26C6 13 13 6 27 5c0 14-7 21-20 21Z" fill="currentColor"/><path d="M6 26C10 18 16 12 24 8" stroke="#07130f" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+      </span>
+      <span class="brand-text">Leaf<span>Sense</span></span>
+    </a>
+    <div class="topbar-actions">
+      <span class="net-pill" id="netPill" title="Network status"><span class="dot" aria-hidden="true"></span><span id="netText">Online</span></span>
+      <button id="installBtn" class="btn small primary" type="button" hidden>Install</button>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Switch theme" title="Switch light / dark theme">🌙</button>
+    </div>
+  </header>
+
+  <main id="main" class="app-main">
+
+    <!-- ============================ SCAN ============================ -->
+    <section id="view-scan" class="view" aria-labelledby="scanTitle">
+      <div class="hero">
+        <p class="eyebrow">Offline leaf scanner</p>
+        <h1 id="scanTitle">Point. Scan. <span class="grad">Know.</span></h1>
+        <p class="hero-sub">Take a photo of one leaf. LeafSense reads the pixels on your phone and finds yellowing, overwatering, underwatering or fungal spots in about 5 seconds. No upload, no account, no internet.</p>
+      </div>
+
+      <div class="scan-grid">
+        <div class="card scan-card">
+          <div class="field">
+            <label for="scanPlant">Which plant is this? <span class="muted">(optional, improves the care plan)</span></label>
+            <select id="scanPlant">
+              <option value="">I am not sure</option>
+            </select>
+          </div>
+
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Add a leaf photo: tap to choose a file, or drop an image here">
+            <img id="scanPreview" alt="Selected leaf photo" hidden>
+            <div class="dz-empty" id="dzEmpty">
+              <span class="dz-icon" aria-hidden="true">🍃</span>
+              <strong>Add a leaf photo</strong>
+              <span class="muted">Tap here, or use the buttons below. Drag and drop also works on a computer.</span>
+            </div>
+          </div>
+          <input id="cameraInput" class="visually-hidden" type="file" accept="image/*" capture="environment" aria-label="Take a photo of a leaf">
+          <input id="fileInput" class="visually-hidden" type="file" accept="image/*" aria-label="Choose a leaf photo">
+
+          <div class="scan-actions">
+            <label class="btn primary" for="cameraInput">📷 Take photo</label>
+            <label class="btn ghost" for="fileInput">🖼️ Choose photo</label>
+            <button id="analyzeBtn" class="btn accent" type="button" disabled>Analyze leaf</button>
+          </div>
+          <p class="privacy">🔒 Your photo is read inside this tab only. It is never uploaded or stored online.</p>
+          <p class="error-text" id="scanError" role="alert" hidden></p>
+
+          <details class="tips">
+            <summary>Tips for a good scan</summary>
+            <ul>
+              <li>Use one leaf and fill most of the frame.</li>
+              <li>Put the leaf on a plain, light surface. Do not include the pot or soil.</li>
+              <li>Use daylight, with no strong shadow across the leaf.</li>
+              <li>Hold the phone steady and keep the leaf flat.</li>
+            </ul>
+          </details>
+        </div>
+
+        <div class="card result-card" id="resultCard" hidden aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ============================ MY PLANTS ============================ -->
+    <section id="view-plants" class="view" aria-labelledby="plantsTitle" hidden>
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Dashboard</p>
+          <h1 id="plantsTitle">My Plants</h1>
+        </div>
+        <button id="addPlantToggle" class="btn primary" type="button" aria-expanded="false" aria-controls="addPlantForm">+ Add plant</button>
+      </div>
+
+      <form id="addPlantForm" class="card form-card" hidden novalidate>
+        <h2 class="form-title" id="addPlantTitle">New plant</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="plantName">Plant name</label>
+            <input id="plantName" name="name" type="text" maxlength="40" placeholder="e.g. Balcony Tulsi" autocomplete="off" required>
+          </div>
+          <div class="field">
+            <label for="plantType">Plant type</label>
+            <select id="plantType" name="careId">
+              <option value="">Other / not listed</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="plantInterval">Water every (days)</label>
+            <input id="plantInterval" name="intervalDays" type="number" min="1" max="60" step="1" value="7" inputmode="numeric" required>
+          </div>
+          <div class="field">
+            <label for="plantLastWatered">Last watered</label>
+            <input id="plantLastWatered" name="lastWatered" type="date">
+          </div>
+          <div class="field field-photo">
+            <label for="plantPhoto">Photo <span class="muted">(optional)</span></label>
+            <input id="plantPhoto" name="photo" type="file" accept="image/*">
+            <img id="plantPhotoPreview" class="photo-preview" alt="Plant photo preview" hidden>
+          </div>
+        </div>
+        <p class="error-text" id="plantFormError" role="alert" hidden></p>
+        <div class="form-actions">
+          <button class="btn primary" type="submit" id="plantSubmitBtn">Save plant</button>
+          <button class="btn ghost" type="button" id="plantCancelBtn">Cancel</button>
+        </div>
+      </form>
+
+      <section id="dueSection" aria-label="Plants that need water today"></section>
+      <section id="plantsSection" aria-label="All plants"></section>
+    </section>
+
+    <!-- ============================ PLANT DETAIL ============================ -->
+    <section id="view-plant" class="view" aria-labelledby="plantDetailTitle" hidden></section>
+
+    <!-- ============================ CARE CARDS ============================ -->
+    <section id="view-care" class="view" aria-labelledby="careTitle" hidden>
+      <div class="hero">
+        <p class="eyebrow">Care cards</p>
+        <h1 id="careTitle">Know your plant</h1>
+        <p class="hero-sub">Light, water, soil and common problems for 10 popular house and balcony plants. The same data feeds the care plan after a scan.</p>
+      </div>
+      <div class="search-wrap">
+        <label class="visually-hidden" for="careSearch">Search plants by name or problem</label>
+        <input id="careSearch" type="search" placeholder="Search: money, tulsi, yellow leaves, fungus…" autocomplete="off">
+        <span class="search-count" id="careCount" aria-live="polite"></span>
+      </div>
+      <div class="care-grid" id="careGrid"></div>
+      <p class="empty-state" id="careEmpty" hidden>No plant matches that search. Try a plant name like “rose” or a sign like “brown”.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>LeafSense · plant health and care, running fully on your device.</p>
+    <p><a href="./selftest.html">Run the self-test</a> <span class="sep">·</span> Built for CrackleHacks 2026 <span class="sep">·</span> MIT licence</p>
+  </footer>
+
+  <nav class="tabbar" aria-label="Main navigation">
+    <a class="tab" href="#scan" data-tab="scan">
+      <span class="tab-icon" aria-hidden="true">🔍</span><span>Scan</span>
+    </a>
+    <a class="tab" href="#plants" data-tab="plants">
+      <span class="tab-icon" aria-hidden="true">🪴</span><span>My Plants</span><span class="tab-badge" id="dueBadge" hidden></span>
+    </a>
+    <a class="tab" href="#care" data-tab="care">
+      <span class="tab-icon" aria-hidden="true">📖</span><span>Care</span>
+    </a>
+    <a class="tab" href="./selftest.html" data-tab="selftest">
+      <span class="tab-icon" aria-hidden="true">🧪</span><span>Self-test</span>
+    </a>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
