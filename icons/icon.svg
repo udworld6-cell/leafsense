@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="LeafSense icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#103126"/>
+      <stop offset="1" stop-color="#07130f"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0.1" y1="0.9" x2="0.9" y2="0.1">
+      <stop offset="0" stop-color="#1fb6a6"/>
+      <stop offset="0.55" stop-color="#3ee08f"/>
+      <stop offset="1" stop-color="#c6f36b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.45" r="0.5">
+      <stop offset="0" stop-color="#3ee08f" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#3ee08f" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <circle cx="256" cy="246" r="190" fill="url(#glow)"/>
+  <!-- scan frame corners -->
+  <g fill="none" stroke="#3ee08f" stroke-width="14" stroke-linecap="round" opacity="0.7">
+    <path d="M132 186V146a14 14 0 0 1 14-14h40"/>
+    <path d="M380 186V146a14 14 0 0 0-14-14h-40"/>
+    <path d="M132 326v40a14 14 0 0 0 14 14h40"/>
+    <path d="M380 326v40a14 14 0 0 1-14 14h-40"/>
+  </g>
+  <!-- leaf -->
+  <path d="M150 362C150 236 238 156 372 142c6 132-70 226-198 232Z" fill="url(#leaf)"/>
+  <path d="M166 352C204 286 262 226 336 182" fill="none" stroke="#07130f" stroke-width="13" stroke-linecap="round" opacity="0.85"/>
+  <path d="M214 300l-6-34M252 262l-4-34M290 228l0-32" fill="none" stroke="#07130f" stroke-width="9" stroke-linecap="round" opacity="0.6"/>
+  <!-- scan line -->
+  <path d="M128 256h256" stroke="#c6f36b" stroke-width="8" stroke-linecap="round" opacity="0.55"/>
+</svg>
