@@ -1,0 +1,14 @@
+{
+  "name": "leafsense",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LeafSense - offline plant health scanner PWA",
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "icons": "node tools/make-icons.mjs",
+    "check": "node tools/browser-check.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

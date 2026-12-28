@@ -1,0 +1,22 @@
+{
+  "name": "LeafSense — Offline Plant Health Scanner",
+  "short_name": "LeafSense",
+  "description": "Scan a leaf photo and find out what is wrong with your plant in seconds. Works fully offline. No upload, no account.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07130f",
+  "theme_color": "#07130f",
+  "categories": ["lifestyle", "utilities", "health"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Scan a leaf", "short_name": "Scan", "url": "./#scan", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "My Plants", "short_name": "Plants", "url": "./#plants", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
