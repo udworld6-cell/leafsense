@@ -75,8 +75,8 @@ To try a scan without a leaf photo at hand, use a real leaf photo from your phon
 - The same data is used by the scan care plan and by the plant detail page.
 
 ### 5. Self-test page (`selftest.html`)
-- **34 checks** that run in the browser in about 0.2 seconds. No test library.
-- Groups: Color analysis, Diagnosis (on five canvas-drawn sample leaves), Care cards, Watering dates, Growth chart, Storage.
+- **35 checks** that run in the browser in about 0.2 seconds. No test library.
+- Groups: Color analysis, Diagnosis (on five canvas-drawn sample leaves), Result card, Care cards, Watering dates, Growth chart, Storage.
 
 ### 6. Mobile-first PWA
 - Works on a phone screen first; desktop gets a two-column scan layout.
@@ -106,7 +106,8 @@ css/styles.css          all styles, dark + light themes
 js/core.js              color math, grid analysis, diagnoses, care cards, care plans (pure logic)
 js/store.js             date math, watering schedule, chart geometry, localStorage store (pure logic)
 js/app.js               UI, routing, scan flow, rendering
-js/selftest.js          34 checks + sample leaf image generator
+js/result.js            builds the scan result card (plain nodes, no app state)
+js/selftest.js          35 checks + sample leaf image generator
 sw.js                   service worker (cache-first app shell)
 manifest.webmanifest    PWA manifest
 icons/                  app icon source (SVG) + generated PNG icons (192, 512, maskable 512)
@@ -119,7 +120,7 @@ tools/                  local server, icon generator, browser check (development
 ## How offline works
 
 1. On the first visit, `js/app.js` registers `sw.js`.
-2. The service worker pre-caches the whole app shell: both HTML pages, the CSS, all four JS modules, the manifest, and the icons.
+2. The service worker pre-caches the whole app shell: both HTML pages, the CSS, all five JS modules, the manifest, and the icons.
 3. After that, every request is answered **from the cache first**. When the network is available, the service worker also refreshes the cached copy in the background.
 4. If the app is opened with no network and a page is not in the cache, the service worker returns the cached `index.html`.
 5. The scan, the diagnosis, the care cards, the dashboard, and the growth log never call the network. The only network requests the app can make are for its own static files.
@@ -137,10 +138,10 @@ Open `selftest.html` (or the **Self-test** tab in the app). The page:
 1. draws five sample leaves on a canvas (healthy, chlorosis, overwatering, underwatering, fungal) plus a blank photo,
 2. reads the pixels back with `getImageData`,
 3. runs the same `analyzeImageData()` function the scanner uses and checks the diagnosis,
-4. checks pixel classification, care data, care plans, watering date math, chart geometry, and the storage round-trip,
+4. checks pixel classification, care data, care plans, watering date math, chart geometry, the result card, and the storage round-trip,
 5. shows **passed / failed** per check, with the error text when a check fails.
 
-The current result is **34/34 passed**. Open the browser console while it runs: there are no errors.
+The current result is **35/35 passed**. Open the browser console while it runs: there are no errors.
 
 ---
 

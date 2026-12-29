@@ -24,7 +24,7 @@ We also wanted to prove that a useful plant-health tool does not need a paid API
 - **My Plants dashboard:** Each plant has a name, photo, last watering date, and watering interval, saved on the device. The plants that need water today appear first, with a one-tap “Mark watered” button. A badge on the tab shows how many plants are due.
 - **Growth log:** For each plant, add height (cm) and notes over time. LeafSense shows a timeline and a line chart drawn as plain SVG, with no chart library.
 - **Care cards:** 10 common plants (money plant, snake plant, tulsi, aloe vera, rose, mint, tomato, chilli, lemon, hibiscus) with light, water, soil, and common problems. Search by name, local name, or symptom. The same data feeds the scan care plans.
-- **Self-test page:** 34 checks that run in the browser and show pass/fail. They draw sample leaves on a canvas, read the pixels back, and check that the analyzer gives the right diagnosis, plus storage, watering date math, and chart math.
+- **Self-test page:** 35 checks that run in the browser and show pass/fail. They draw sample leaves on a canvas, read the pixels back, and check that the analyzer gives the right diagnosis, plus storage, watering date math, and chart math.
 - **Works offline:** A PWA with a manifest and a service worker. After the first load, the whole app runs with no network. Nothing is uploaded. No account, no paid API, no AI service.
 
 ## How we built it
