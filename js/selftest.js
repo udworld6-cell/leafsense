@@ -10,6 +10,7 @@ import {
   toDateOnly, parseDateOnly, daysBetween, addDays, wateringStatus, sortByUrgency,
   chartGeometry, growthStats, memoryStorage, createStore, formatShortDate,
 } from './store.js';
+import { buildResult } from './result.js';
 
 /* ---------------------------- assertions ---------------------------- */
 
@@ -206,6 +207,39 @@ export function buildTests() {
       const plan = buildCarePlan(id, null);
       ok(plan.steps.every((s) => typeof s === 'string' && s.length > 10), `${id}: empty step`);
     }
+  });
+
+  /* --- result card --- */
+  add('Result card', 'a generic scan (no plant picked) renders no "null" text and no null child', () => {
+    const render = (a, plantId) => {
+      const { tone, nodes } = buildResult(a, plantId, {});
+      ok(nodes.every((n) => n && n.nodeType), 'every node must be a real DOM node');
+      const box = document.createElement('div');
+      box.append(...nodes);
+      return { tone, box };
+    };
+    // No plant selected: the plant-notes block is skipped, nothing else changes.
+    const generic = render(analyzeSample('chlorosis'), '');
+    const genericText = generic.box.textContent;
+    ok(!/\bnull\b/.test(genericText), 'result card text must not contain "null"');
+    eq(generic.tone, DIAGNOSES.chlorosis.tone);
+    ok(!generic.box.querySelector('.mini-facts'), 'generic scan must not show a plant care block');
+    ok(![...generic.box.querySelectorAll('h3')].some((el) => /care$/i.test(el.textContent.trim()) && el.textContent.trim() !== 'Care plan'), 'generic scan must not show a plant heading');
+    eq(generic.box.querySelectorAll('.care-steps li').length, DIAGNOSES.chlorosis.steps.length);
+    eq(generic.box.querySelectorAll('.ratio-row').length, 5);
+    ok(generic.box.querySelector('.result-title').textContent.length > 0, 'diagnosis title missing');
+    // A selected plant adds its care block and the plant-specific first step.
+    const withPlant = render(analyzeSample('chlorosis'), 'tulsi');
+    ok(!/\bnull\b/.test(withPlant.box.textContent), 'plant result card text must not contain "null"');
+    ok(withPlant.box.querySelector('.mini-facts'), 'plant care block should appear when a plant is selected');
+    eq(withPlant.box.querySelectorAll('.care-steps li').length, 4);
+    // A photo with no leaf shows the empty state, also without "null" text.
+    const blank = render({ empty: true, reason: 'No leaf found in this photo.' }, '');
+    ok(!/\bnull\b/.test(blank.box.textContent), 'empty-state card text must not contain "null"');
+    eq(blank.tone, 'neutral');
+    eq(blank.box.querySelector('.result-title').textContent, 'No clear leaf found');
+    // No analysis yet: no nodes, so nothing is appended.
+    eq(buildResult(null, '', {}).nodes.length, 0);
   });
 
   /* --- care cards --- */

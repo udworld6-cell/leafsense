@@ -63,6 +63,7 @@ try {
     const mod = await import('./js/selftest.js');
     const out = {};
     for (const kind of ['healthy', 'chlorosis', 'overwatering', 'underwatering', 'fungal']) {
+      out[kind] = mod.sampleLeafImage(kind).data ? null : null;
       const c = document.createElement('canvas');
       c.width = 260; c.height = 190;
       c.getContext('2d').putImageData(mod.sampleLeafImage(kind), 0, 0);
@@ -88,6 +89,27 @@ try {
   const overflowMobile = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   step('mobile: no horizontal overflow on scan view', overflowMobile <= 1, `overflow ${overflowMobile}px`);
   await m.screenshot({ path: path.join(shots, 'mobile-scan.png'), fullPage: true });
+
+  // Generic scan with no plant selected: the result card must not show "null" text.
+  await m.setInputFiles('#fileInput', path.join(samplesDir, 'chlorosis.png'));
+  await m.waitForFunction(() => !document.getElementById('analyzeBtn').disabled);
+  await m.click('#analyzeBtn');
+  await m.waitForSelector('#resultCard:not([hidden]) .result-title');
+  await m.waitForTimeout(300);
+  const generic = await m.evaluate(() => {
+    const card = document.getElementById('resultCard');
+    return {
+      text: card.textContent,
+      steps: card.querySelectorAll('.care-steps li').length,
+      plantBlock: Boolean(card.querySelector('.mini-facts')),
+      plantHeading: [...card.querySelectorAll('h3')].some((el) => /care$/i.test(el.textContent.trim()) && el.textContent.trim() !== 'Care plan'),
+      title: card.querySelector('.result-title').textContent,
+    };
+  });
+  step('mobile generic scan (no plant): result card has no "null" text and no plant care block', !/\bnull\b/.test(generic.text) && generic.steps === 3 && !generic.plantBlock && !generic.plantHeading, `${generic.title} · steps=${generic.steps}`);
+  await m.screenshot({ path: path.join(shots, 'mobile-scan-generic.png'), fullPage: true });
+  await m.click('#resultCard .result-actions .btn.ghost'); // "Scan another leaf"
+  await m.waitForTimeout(200);
 
   // Scan with the chlorosis sample and Tulsi selected.
   await m.selectOption('#scanPlant', 'tulsi');
@@ -259,6 +281,22 @@ try {
   await d.waitForSelector('#view-scan:not([hidden])');
   const overflowDesk = await d.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   step('desktop: no horizontal overflow on scan view', overflowDesk <= 1, `overflow ${overflowDesk}px`);
+
+  // Generic scan on desktop (no plant selected).
+  await d.setInputFiles('#fileInput', path.join(samplesDir, 'healthy.png'));
+  await d.waitForFunction(() => !document.getElementById('analyzeBtn').disabled);
+  await d.click('#analyzeBtn');
+  await d.waitForSelector('#resultCard:not([hidden]) .result-title');
+  await d.waitForTimeout(300);
+  const deskGeneric = await d.evaluate(() => {
+    const card = document.getElementById('resultCard');
+    return { text: card.textContent, plantBlock: Boolean(card.querySelector('.mini-facts')), title: card.querySelector('.result-title').textContent };
+  });
+  step('desktop generic scan (no plant): result card has no "null" text and no plant care block', !/\bnull\b/.test(deskGeneric.text) && !deskGeneric.plantBlock, deskGeneric.title);
+  await d.screenshot({ path: path.join(shots, 'desktop-scan-generic.png'), fullPage: true });
+  await d.click('#resultCard .result-actions .btn.ghost');
+  await d.waitForTimeout(200);
+
   await d.selectOption('#scanPlant', 'rose');
   await d.setInputFiles('#fileInput', path.join(samplesDir, 'fungal.png'));
   await d.waitForFunction(() => !document.getElementById('analyzeBtn').disabled);
