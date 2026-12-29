@@ -2,7 +2,7 @@
 // Strategy: cache-first for app files, with a network refresh in the background.
 // There is no API and no upload, so nothing here talks to a backend.
 
-const CACHE = 'leafsense-v1';
+const CACHE = 'leafsense-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const APP_SHELL = [
   './css/styles.css',
   './js/app.js',
   './js/core.js',
+  './js/result.js',
   './js/store.js',
   './js/selftest.js',
   './manifest.webmanifest',
